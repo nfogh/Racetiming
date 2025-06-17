@@ -4,7 +4,7 @@
     <div class="grid-x grid-padding-x">
         <div class="cell">
 <table>
-<tr><td>Race [ID]</td><td>Runner [ID]</td><td>Number</td><td>Expected laps</td><td>Expected time [min]</td></tr>
+<tr><td>Race [ID]</td><td>Runner [ID]</td><td>Number</td><td>Expected laps</td><td>Expected time [min]</td><td>Select</td><td>Edit</td></tr>
 <?php
     if ($res = $sqlite->query("SELECT numbers.id as id, numbers.raceid as raceid, numbers.runnerid as runnerid, numbers.number as number, numbers.expected_laps as laps, numbers.expected_time as time, races.name as racename, runners.name as runnername, runners.surname as runnersurname FROM numbers JOIN races ON races.id = numbers.raceid JOIN runners ON runners.id = numbers.runnerid ORDER BY raceid, number")) {
     
@@ -17,6 +17,7 @@
             printf("<td>{$row['laps']}</td>\n");
             printf("<td>{$row['time']}</td>\n");
             printf("<td><input type=checkbox name=check[${row['id']}]></td>");
+            printf('<td><a href="editnumber.php?id=' . $row['id'] . '">Edit</a></td>');
             printf("</tr>");
         }
     }

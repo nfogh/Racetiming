@@ -9,41 +9,54 @@ require '_header.php';
 if($_SERVER["REQUEST_METHOD"] == "POST") {
     if (empty($_POST['id']))
         $errorstring  = 'The id of the race was not set';
-    $id = SQLite3::escapeString(htmlspecialchars($_POST["id"]));
+    $id = $_POST["id"];
 
     if (empty($_POST['name']))
         $errorstring  = 'The name of the race was not set';
-    $name = SQLite3::escapeString(htmlspecialchars($_POST["name"]));
+    $name = $_POST["name"];
 
     if (empty($_POST['description']))
         $errorstring = 'The description of the race was not set';
-    $description = SQLite3::escapeString($_POST["description"]);
+    $description = $_POST["description"];
 
     if (empty($_POST['start']))
         $errorstring = 'The start of the race was not set';
-    $start = SQLite3::escapeString(htmlspecialchars($_POST["start"]));
+    $start = $_POST["start"];
 
     if (empty($_POST['finish']))
         $errorstring = 'The finish of the race was not set';
-    $finish = SQLite3::escapeString(htmlspecialchars($_POST["finish"]));
+    $finish = $_POST["finish"];
 
     if (empty($_POST['address']))
         $errorstring = 'The address of the race was not set';
-    $address = SQLite3::escapeString(htmlspecialchars($_POST["address"]));
+    $address = $_POST["address"];
 
     if (empty($_POST['latitude']))
         $errorstring = 'The latitude of the race was not set';
-    $latitude = SQLite3::escapeString(htmlspecialchars($_POST["latitude"]));
+    $latitude = $_POST["latitude"];
 
     if (empty($_POST['longitude']))
         $errorstring  = 'The longitude of the race was not set';
-    $longitude = SQLite3::escapeString(htmlspecialchars($_POST['longitude']));
+    $longitude = $_POST['longitude'];
+
+    if (empty($_POST['lap_length']))
+        $errorstring  = 'The lap length of the race was not set';
+    $lap_length = $_POST['lap_length'];
 
     if (!isset($errorstring)) {
-        $sql = "UPDATE races SET name='{$name}', description='{$description}', start='${start}', finish='{$finish}', address='{$address}', gpscoords=POINT({$latitude},{$longitude}) WHERE id={$id}";
+        $stmt = $sqlite->prepare("UPDATE races SET name=:name, description=:description, start=:start, finish=:finish, address=:address, latitude=:latitude, longitude=:longitude, lap_length=:lap_length WHERE id=:id");
+        $stmt->bindValue('name', $name, SQLITE3_TEXT);
+        $stmt->bindValue('description', $description, SQLITE3_TEXT);
+        $stmt->bindValue('start', $start, SQLITE3_TEXT);
+        $stmt->bindValue('finish', $finish, SQLITE3_TEXT);
+        $stmt->bindValue('address', $address, SQLITE3_TEXT);
+        $stmt->bindValue('latitude', $latitude, SQLITE3_FLOAT);
+        $stmt->bindValue('longitude', $longitude, SQLITE3_FLOAT);
+        $stmt->bindValue('lap_length', $lap_length, SQLITE3_FLOAT);
+        $stmt->bindValue('id', $id, SQLITE3_INTEGER);
 
-        if (!$sqlite->query($sql))
-            $errorstring = '<div class="callout large alert"><h5>Unable to update race. ' . $sqlite->lastErrorMsg() . "</h5></div>";
+        if (!$stmt->execute())
+            $errorstring = '<div class="callout large alert"><h5>Unable to update race. ' . $sqlite->errorInfo() . "</h5></div>";
         else
             $successstring = '<div class="callout large success"><h5>Updated race ' . $name . '</h5></div>';
     } else {
@@ -52,12 +65,13 @@ if($_SERVER["REQUEST_METHOD"] == "POST") {
 } else {
     if (empty($_GET['id']))
         $errorstring  = 'The ID of the race was not specified';
-    $id = SQLite3::escapeString(htmlspecialchars($_GET['id']));
+    $id = $_GET['id'];
 }
 
-if (!$errorstring) {
-    $sql = "SELECT name, description, start, finish, address, latitude, longitude, lap_length FROM races WHERE id=${id}";
-    if ($res = $sqlite->query($sql)) {
+if (!isset($errorstring) || !$errorstring) {
+    $stmt = $sqlite->prepare("SELECT name, description, start, finish, address, latitude, longitude, lap_length FROM races WHERE id=:id");
+    $stmt->bindValue(':id', $id, SQLITE3_INTEGER);
+    if ($res = $stmt->execute()) {
         if ($row = $res->fetchArray(SQLITE3_ASSOC))
         {
             $name = $row['name'];
@@ -72,7 +86,7 @@ if (!$errorstring) {
             $errorstring = "Unable to get race information";
         }
     } else {
-        $errorstring = "Unable to get race information. " . $sqlite->lastErrorMsg();
+        $errorstring = "Unable to get race information. " . $sqlite->errorInfo();
     }
 }
 

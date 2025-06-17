@@ -1,5 +1,5 @@
 <?php
-insert("_init.php");
+require "_init.php";
 
 if (!isset($_GET['apikey']))
     exit("Missing apikey parameter");
@@ -21,10 +21,11 @@ $stmt = $sqlite->prepare("
 $stmt->bindValue("apikey", $apikey);
 $stmt->bindValue("raceid", $raceid);
 if ($res = $stmt->execute()) {
-    if (!$res->fetchArray())
+    if (!$res->fetchArray()) {
         exit("{ \"addevent\": \"error permission denied\" }");
+    }
 } else {
-    exit("{ \"addevent\": \"error {$sqlite->lastErrorMsg()}\" }");
+    exit("{ \"addevent\": \"error {$sqlite->errorInfo()}\" }");
 }
 
 $stmt = $sqlite->prepare("
@@ -49,21 +50,20 @@ $stmt = $sqlite->prepare("
         numbers.id
     ");
 if (!$stmt) {
-    die("Unable to prepare statement " . $sqlite->lastErrorMsg());
+    die("Unable to prepare statement " . $sqlite->errorInfo());
     }
 $stmt->bindValue("raceid", $raceid);
 
 $data = array();
 if ($res = $stmt->execute()) {
-    while ($row = $res->fetchArray()) {
+    while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
         if (!is_null($row["tids"]))
             $row["tids"] = explode(",", $row["tids"]);
         $data[] = $row;
     }
-    $res->close();
     echo "{ \"runners\": " . json_encode($data) . " }";
 } else {
-    printf("Error " . $sqlite->lastErrorMsg() . ". SQL: " . $sql);
+    printf("Error " . $sqlite->errorInfo() . ". SQL: " . $sql);
 }
 
 

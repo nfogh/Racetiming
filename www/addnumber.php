@@ -10,30 +10,36 @@ require '_header.php';
 <?php
 if (empty($_POST['runnerid']))
     $errorstring  = 'The name ID the runner was not set';
-$runnerid = SQLite3::escapeString(htmlspecialchars($_POST['runnerid']));
+$runnerid = $_POST['runnerid'];
 
 if (empty($_POST['raceid']))
     $errorstring  = 'The name ID the race was not set';
-$raceid = SQLite3::escapeString(htmlspecialchars($_POST['raceid']));
+$raceid = $_POST['raceid'];
 
 if (empty($_POST['number']))
     $errorstring  = 'The number was not set';
-$number = SQLite3::escapeString(htmlspecialchars($_POST['number']));
+$number = $_POST['number'];
 
 if (empty($_POST['laps']))
     $errorstring  = 'The number of laps was not set';
-$laps = SQLite3::escapeString(htmlspecialchars($_POST['laps']));
+$laps = $_POST['laps'];
 
 if (empty($_POST['time']))
     $errorstring  = 'The expected time was not set';
-$time = SQLite3::escapeString(htmlspecialchars($_POST['time']));
+$time = $_POST['time'];
 
-$sql = "INSERT INTO numbers (raceid, runnerid, number, expected_laps, expected_time) VALUES ( {$raceid} , {$runnerid}, {$number}, {$laps}, {$time} )";
-if (!$sqlite->query($sql)) {
+$stmt = $sqlite->prepare("INSERT INTO numbers (raceid, runnerid, number, expected_laps, expected_time) VALUES ( :raceid, :runnerid, :number, :laps, :time )");
+$stmt->bindValue(':raceid', $raceid, SQLITE3_INTEGER);
+$stmt->bindValue(':runnerid', $runnerid, SQLITE3_INTEGER);
+$stmt->bindValue(':number', $number, SQLITE3_INTEGER);
+$stmt->bindValue(':laps', $laps, SQLITE3_INTEGER);
+$stmt->bindValue(':time', $time, SQLITE3_INTEGER);
+
+if (!$stmt->execute()) {
     printf("<h2>Unable to insert new number. " . $sqlite->getLastError() . "</h2>");
 }
 else {
-    printf("<h1>Inserted number %s for race %s, runner %s</h1>", $number, $raceid, $runnerid);
+    printf("<h1>Inserted number %s for race %s, runner %s</h1>", htmlspecialchars($number), htmlspecialchars($raceid), htmlspecialchars($runnerid));
 }
 require "listnumbers.php"
 ?>

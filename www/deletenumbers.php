@@ -15,7 +15,7 @@ foreach ($_POST['check'] as $id => $value)
 $sql = "DELETE FROM numbers WHERE id IN (" . implode(", ", $ids) . ")";
 
 if (!$sqlite->query($sql))
-    $errorstring = "<h2>Unable to delete numbers. " . $sqlite->lastErrorMsg() . "</h2>";
+    $errorstring = "<h2>Unable to delete numbers. " . $sqlite->errorInfo() . "</h2>";
 ?>
 
 <? require '_header.php' ?>

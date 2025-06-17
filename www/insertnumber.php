@@ -10,7 +10,7 @@
                         <select name="raceid">
                             <?php
                                 if ($res = $sqlite->query("SELECT id, name, start FROM races ORDER BY start DESC")) {
-                                    while ($row = $res->fetchArray()) {
+                                    while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
                                         printf("<option value='{$row['id']}'>{$row['name']}</option>");
                                     }
                                 }
@@ -21,7 +21,7 @@
                         <select name="runnerid">
                             <?php
                                 if ($res = $sqlite->query("SELECT id, name, surname FROM runners ORDER BY name")) {
-                                    while ($row = $res->fetchArray()) {
+                                    while ($row = $res->fetchArray(SQLITE3_ASSOC)) {
                                         printf("<option value={$row['id']}>{$row['name']} {$row['surname']}</option>");
                                     }
                                 }

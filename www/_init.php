@@ -19,7 +19,7 @@ if (!class_exists('MyDB')) {
    
    $sqlite = new MyDB();
    if(!$sqlite) {
-      die("Unable to open database" + $sqlite->lastErrorMsg());
+      die("Unable to open database" + $sqlite->errorInfo());
    }
 }
 

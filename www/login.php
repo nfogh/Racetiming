@@ -7,7 +7,7 @@
     // Initialize the session
  
 // Check if the user is already logged in, if yes then redirect him to welcome page
-if(isset($_SESSION["loggedin"]) && $_SESSION["loggedin"] === true){
+if(array_key_exists("loggedin", $_SESSION) && $_SESSION["loggedin"] === true){
     header("location: admin.php");
     exit;
 }
@@ -56,10 +56,10 @@ if($_SERVER["REQUEST_METHOD"] == "POST"){
                      $login_err = "Invalid username or password.";
                 }
             } else {
-                $login_err = $sqlite->lastErrorMsg();
+                $login_err = $sqlite->errorInfo();
             }
         } else {
-            $login_err = $sqlite->lastErrorMsg();
+            $login_err = $sqlite->errorInfo();
         }
     }
 }

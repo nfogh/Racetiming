@@ -15,7 +15,7 @@ if ($res = $sqlite->query('SELECT permissions.raceid as raceid from permissions 
         exit();
     }
 } else {
-    printf("Error " . $sqlite->lastErrorMsg());
+    printf("Error " . $sqlite->errorInfo());
 }
 
 $sql = 'SELECT numbers.number as runnernumber, runners.name as runnername, runners.id as runnerid, runners.surname as runnersurname FROM numbers JOIN races ON (races.id = numbers.raceid) JOIN runners ON (runners.id = numbers.runnerid) WHERE races.id=' . $raceid;
@@ -35,7 +35,7 @@ if ($res = $sqlite->query($sql)) {
     echo json_encode($data);
     //printf(']}');
 } else {
-    printf("Error " . $sqlite->lastErrorMsg() . ". SQL: " . $sql);
+    printf("Error " . $sqlite->errorInfo() . ". SQL: " . $sql);
 }
 
 

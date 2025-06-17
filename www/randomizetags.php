@@ -19,7 +19,7 @@ if ($res = $sqlite->query($sql)) {
         $numbers[] = $row['id'];
 }
 else {
-    die("<h2>Unable to get numbers. " . $sqlite->lastErrorMsg() . "</h2>");
+    die("<h2>Unable to get numbers. " . $sqlite->errorInfo() . "</h2>");
 }
 
 $sql = "SELECT tags.numberid FROM tags JOIN numbers ON (tags.numberid = numbers.id) WHERE numbers.raceid={$raceid}";
@@ -29,7 +29,7 @@ if ($res = $sqlite->query($sql)) {
         $existingtags[] = $row['numberid'];
 }
 else {
-    die("<h2>Unable to get tags. " . $sqlite->lastErrorMsg() . "</h2>");
+    die("<h2>Unable to get tags. " . $sqlite->errorInfo() . "</h2>");
 }
 
 $missingnumbers = array_diff($numbers, $existingtags);
@@ -50,7 +50,7 @@ foreach ($missingnumbers as $missingnumber) {
 }
 
 if (!$sqlite->query($sql)) {
-    die("<h2>Unable to get tags. " . $sqlite->lastErrorMsg() . "</h2>");
+    die("<h2>Unable to get tags. " . $sqlite->errorInfo() . "</h2>");
 }
 else {
     printf("Generated tags");

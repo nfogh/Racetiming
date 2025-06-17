@@ -8,19 +8,23 @@ require '_adminpage.php';
 
 if (empty($_POST['name']))
     $errorstring  = 'The name of the runner was not set';
-$name = SQLite3::escapeString(htmlspecialchars($_POST["name"]));
+$name = $_POST["name"];
 
 if (empty($_POST['surname']))
     $errorstring  = 'The surname of the runner was not set';
-$surname = SQLite3::escapeString(htmlspecialchars($_POST["surname"]));
+$surname = $_POST["surname"];
 
 if (!isset($errorstring)) {
-    $sql = 'INSERT INTO runners (name, surname) VALUES ("' . $name . '", "' . $surname . '")';
-    if (!$sqlite->query($sql)) {
-        $errorstring = "Unable to insert new runner. " . $sqlite->lastErrorMsg();
+    $stmt = $sqlite->prepare('INSERT INTO runners (name, surname) VALUES (:name, :surname)');
+
+    $stmt->bindValue("name", $name);
+    $stmt->bindValue("surname", $surname);
+
+    if (!$stmt->execute()) {
+        $errorstring = "Unable to insert new runner. " . $sqlite->errorInfo();
     }
     else {
-        $successstring = 'Inserted runner ' . $runnername;
+        $successstring = 'Inserted runner ' . $name . " " . $surname;
     }
 }
 

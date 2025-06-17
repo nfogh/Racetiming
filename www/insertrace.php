@@ -53,7 +53,7 @@
       </div>
       <div class="medium-6 cell">
         <label>Length
-          <input type="text" name="lap_length" value="<?=$lap_length ?>">
+          <input type="text" name="lap_length" value="5">
         </label>
       </div>
       <div class="medium-12 cell">

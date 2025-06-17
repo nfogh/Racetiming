@@ -17,7 +17,7 @@ $sql = "DELETE FROM runners WHERE id IN (" . implode(", ", $ids) . ")";
 printf("<h1>Delete runners %s</h1>", implode(", ", $ids));
 
 if (!$sqlite->query($sql)) {
-    printf("<h2>Unable to delete runner. " . $sqlite->lastErrorMsg() . "</h2>");
+    printf("<h2>Unable to delete runner. " . $sqlite->errorInfo() . "</h2>");
 }
 require "listrunners.php"
 ?>

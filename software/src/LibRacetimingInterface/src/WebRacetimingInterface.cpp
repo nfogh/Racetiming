@@ -27,7 +27,7 @@ namespace RacetimingInterface {
             const auto obj = row.toObject();
             Race race;
             race.name = obj["name"].toString().toStdString();
-            race.id = obj["id"].toString().toInt();
+            race.id = obj["id"].toInt();
             table.push_back(race);
         }
         return table;

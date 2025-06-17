@@ -37,7 +37,7 @@
         }
     
     } else {
-      printf("<div class='callout large event'>{$sqlite->lastErrorMsg()}</div>");
+      printf("<div class='callout large event'>{$sqlite->errorInfo()}</div>");
     }
 ?> 
 </table>

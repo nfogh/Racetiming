@@ -10,13 +10,16 @@ require '_header.php';
 ?>
 
 <?php
-$tid = SQLite3::escapeString(htmlspecialchars($_POST["tid"]));
+$tid = $_POST["tid"];
 
-$numberid = SQLite3::escapeString(htmlspecialchars($_POST["numberid"]));
+$numberid = $_POST["numberid"];
 
-$sql = "INSERT INTO tags (tid, numberid) VALUES ('" . $tid . "'," . $numberid . ")";
-if (!$sqlite->query($sql)) {
-    printf("<h2>Unable to insert new tag. " . $sqlite->lastErrorMsg() . "</h2> {$sql}.");
+$stmt = $sqlite->prepare("INSERT INTO tags (tid, numberid) VALUES (:tid, :numberid)");
+$stmt->bindValue('tid', $tid, SQLITE3_TEXT);
+$stmt->bindValue('numberid', $numberid, SQLITE3_INTEGER);
+
+if (!$stmt->execute()) {
+    printf("<h2>Unable to insert new tag. " . $sqlite->errorInfo() . "</h2>.");
 }
 else {
     printf("<h1>Inserted tag %s</h1>", $tid);

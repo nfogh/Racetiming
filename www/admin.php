@@ -33,4 +33,9 @@ require '_header.php';
 <?php require "listevents.php" ?>
 <?php require "insertevent.php" ?>
 
+<hr>
+<h1>Manage permissions</h1>
+<?php require "listpermissions.php" ?>
+<?php require "insertpermission.php" ?>
+
 <?php require '_footer.php' ?>

@@ -54,8 +54,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->writeTagTagComboBox->setModel(&m_runnersTableModel);
     ui->writeTagTagComboBox->setModelColumn(RunnersTableModel::tag_col);
 
-    // m_tagWriterDataWidgetMapper.addMapping(ui->writeTagTagComboBox, RunnersTableModel::tag_col, "items");
-    m_tagWriterDataWidgetMapper.addMapping(ui->writeTagNumberLabel, RunnersTableModel::number_col, "text");
+    m_tagWriterDataWidgetMapper.addMapping(ui->writeTagTagComboBox, RunnersTableModel::tag_col, "items");
+    // m_tagWriterDataWidgetMapper.addMapping(ui->writeTagNumberLabel, RunnersTableModel::number_col, "text");
 
     m_attachTagSortFilterProxyModel.setSourceModel(&m_runnersTableModel);
     m_attachTagSortFilterProxyModel.setAcceptedColumns({RunnersTableModel::number_col, RunnersTableModel::name_col, RunnersTableModel::surname_col, RunnersTableModel::tag_col, RunnersTableModel::attachTag_col});
@@ -98,18 +98,18 @@ void MainWindow::appendToEvents(const QString &str)
     ui->statusbar->showMessage(str, 10000);
 }
 
-void MainWindow::runnerLapStart(const int runnerIndex)
+void MainWindow::runnerLapStart(const int rowIndex)
 {
-    const auto runnerName = QString::fromStdString(m_runners[runnerIndex].name) + " " + QString::fromStdString(m_runners[runnerIndex].surname);
-    if (m_runnerFinished.count(runnerIndex) > 0)
+    const auto runnerName = QString::fromStdString(m_runners[rowIndex].name) + " " + QString::fromStdString(m_runners[rowIndex].surname);
+    if (m_runnerFinished.count(rowIndex) > 0)
     {
         appendToEvents(runnerName + " registered a start/lap, but is already finished.. Ignoring.\n");
         return; // Do not lap or start if runner has finished
     }
 
-    if (m_latestEvent.count(runnerIndex) > 0)
+    if (m_latestEvent.count(rowIndex) > 0)
     {
-        const auto secsElapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_latestEvent.at(runnerIndex));
+        const auto secsElapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_latestEvent.at(rowIndex));
         if (secsElapsed < std::chrono::seconds(ui->minimumTimeBetweenEventsSpinBox->value()))
         {
             appendToEvents(runnerName + " had an event too quickly (" + QString::number(secsElapsed.count()) + "s) after the other.. Ignoring.\n");
@@ -117,11 +117,11 @@ void MainWindow::runnerLapStart(const int runnerIndex)
         }
     }
 
-    m_latestEvent[runnerIndex] = std::chrono::steady_clock::now();
+    m_latestEvent[rowIndex] = std::chrono::steady_clock::now();
 
-    m_racetimingInterface->sendEvent(m_runners[runnerIndex].numberid, Now(), RacetimingInterface::EventType::LapStart);
-    m_activeRunnersForm.runnerStart(m_runners[runnerIndex].name + " " + m_runners[runnerIndex].surname);
-    appendToEvents(runnerName + " - number id " + QString::number(m_runners[runnerIndex].numberid) + " recorded a start/lap event\n");
+    m_racetimingInterface->sendEvent(m_runners[rowIndex].numberid, Now(), RacetimingInterface::EventType::LapStart);
+    m_activeRunnersForm.runnerStart(m_runners[rowIndex].name + " " + m_runners[rowIndex].surname);
+    appendToEvents(runnerName + " - number id " + QString::number(m_runners[rowIndex].numberid) + " recorded a start/lap event\n");
 }
 
 void MainWindow::runnerFinished(const int runnerIndex, const bool manual)
@@ -129,22 +129,25 @@ void MainWindow::runnerFinished(const int runnerIndex, const bool manual)
     const auto runnerName = QString::fromStdString(m_runners[runnerIndex].name) + " " + QString::fromStdString(m_runners[runnerIndex].surname);
     if (m_latestEvent.count(runnerIndex) > 0)
     {
-        const auto secsElapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_latestEvent.at(runnerIndex));
-        if (secsElapsed < std::chrono::seconds(ui->minimumTimeBetweenEventsSpinBox->value()))
-        {
-            appendToEvents(runnerName + " had an event too quickly (" + QString::number(secsElapsed.count()) + "s) after the other.. Ignoring.\n");
-            return; // Event happened too quick after the latest
+        if (!manual) {
+            const auto secsElapsed = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_latestEvent.at(runnerIndex));
+            if (secsElapsed < std::chrono::seconds(ui->minimumTimeBetweenEventsSpinBox->value()))
+            {
+                appendToEvents(runnerName + " had an event too quickly (" + QString::number(secsElapsed.count()) + "s) after the other.. Ignoring.\n");
+                return;
+            }
         }
     }
     else
     {
         appendToEvents(runnerName + " registered a finish event, but has not yet started.. Ignored.\n");
-        return; // Event happened too quick after the latest
+        return;
     }
+
     m_runnerFinished[runnerIndex] = true;
     m_latestEvent[runnerIndex] = std::chrono::steady_clock::now();
 
-    if (!ui->onlyManualFinishCheckBox->isChecked() || manual)
+    if (!manual)
     {
         m_racetimingInterface->sendEvent(m_runners[runnerIndex].numberid, Now(), RacetimingInterface::EventType::Finish);
     }
@@ -160,29 +163,32 @@ void MainWindow::racetimingInterface_runnersUpdated()
     m_tagWriterDataWidgetMapper.toFirst();
     m_writeTagsIndex = 0;
     updateWriteTagsLabels();
-    for (int row = 0; row < m_runnersTableModel.rowCount(); row++)
+    for (int row = 0; row < m_raceProgressSortFilterProxyModel.rowCount(); row++)
     {
-        const auto lapButton = new QPushButton("Lap");
-        connect(lapButton, &QPushButton::clicked, this, [this, row]()
-                {
-            qDebug() << "Lap pushed for " << row;
-            runnerLapStart(row); });
+        const auto index = m_raceProgressSortFilterProxyModel.index(row, 3);
+        const auto sourceIndex = m_raceProgressSortFilterProxyModel.mapToSource(index);
+        const auto sourceRow = sourceIndex.row();
+        const auto lapButton = new QPushButton("Lap " + QString::number(row) + " " + QString::number(sourceRow));
+        connect(lapButton, &QPushButton::clicked, this, [this, sourceRow]() {
+            qDebug() << "Lap pushed for " << sourceRow;
+            runnerLapStart(sourceRow);
+        });
         ui->runnersTableView->setIndexWidget(m_raceProgressSortFilterProxyModel.index(row, 3), lapButton);
 
         const auto finishButton = new QPushButton("Finish");
-        connect(finishButton, &QPushButton::clicked, this, [this, row]()
-                {
-            qDebug() << "Finished pushed for " << row;
-            runnerFinished(row, true); });
+        connect(finishButton, &QPushButton::clicked, this, [this, sourceRow]() {
+            qDebug() << "Finished pushed for " << sourceRow;
+            runnerFinished(sourceRow, true);
+        });
         ui->runnersTableView->setIndexWidget(m_raceProgressSortFilterProxyModel.index(row, 4), finishButton);
 
-        const auto sourceRow = m_attachTagSortFilterProxyModel.mapToSource(m_attachTagSortFilterProxyModel.index(row, 0)).row();
+        const auto attachSourceRow = m_attachTagSortFilterProxyModel.mapToSource(m_attachTagSortFilterProxyModel.index(row, 0)).row();
 
         const auto attachTagButton = new QPushButton("Attach");
-        connect(attachTagButton, &QPushButton::clicked, this, [this, row]()
+        connect(attachTagButton, &QPushButton::clicked, this, [this, attachSourceRow]()
                 {
-            qDebug() << "Attaching tag for row " << row << " number " << m_runners[row].number << " numberid " << m_runners[row].numberid;
-            m_racetimingInterface->attachTag(m_runners[row].numberid, ui->writeTagCurrentTagLabel->text().toStdString());
+            qDebug() << "Attaching tag for row " << attachSourceRow << " number " << m_runners[attachSourceRow].number << " numberid " << m_runners[attachSourceRow].numberid;
+            m_racetimingInterface->attachTag(m_runners[attachSourceRow].numberid, ui->writeTagCurrentTagLabel->text().toStdString());
             m_racetimingInterface->requestRunners(m_races[ui->availableRacesComboBox->currentIndex()].id); });
         ui->writeTagsTableView->setIndexWidget(m_attachTagSortFilterProxyModel.index(row, 4), attachTagButton);
     }

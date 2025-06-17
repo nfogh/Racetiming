@@ -20,7 +20,7 @@ require '_adminpage.php';
 
     $res = $sqlite->query('DELETE FROM races WHERE id IN (' . implode(', ', $ids) . ')');
     if (!$res) {
-        $errorstring = 'Unable to delete race. ' . $sqlite->lastErrorMsg();
+        $errorstring = 'Unable to delete race. ' . $sqlite->errorInfo();
     } else {
         if ($sqlite->changes() != count($ids))
             $errorstring = 'Unable to delete all races (' . implode(', ', $ids) . '). One or more of the races was not found.';

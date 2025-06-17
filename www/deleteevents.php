@@ -15,7 +15,7 @@ foreach ($_POST['check'] as $id => $value)
 $sql = "DELETE FROM events WHERE id IN (" . implode(", ", $ids) . ")";
 
 if (!$sqlite->query($sql))
-    $errorstring = "<h2>Unable to delete events. " . $sqlite->lastErrorMsg() . "</h2>";
+    $errorstring = "<h2>Unable to delete events. " . $sqlite->errorInfo() . "</h2>";
 ?>
 
 <? require '_header.php' ?>

@@ -56,10 +56,9 @@
             teams.id ASC,numbers.number ASC");
 
     if (!$stmt)
-        die("Unable to execute statement " . $sqlite->lastErrorMsg());
+        die("Unable to execute statement " . $sqlite->errorInfo());
 
     $maxLaps = 0;
-    $stmt->bindValue("id", $raceid);
     $stmt->bindValue("id", $raceid);
     if ($res = $stmt->execute()) {
         $runners = Array();
@@ -91,18 +90,19 @@
         die("Unable to execute query");
     }
     $stmt->close();
-$now = new DateTime("now", new DateTimeZone("Europe/Copenhagen"));
+    $now = new DateTime("now", new DateTimeZone("Europe/Copenhagen"));
 ?>
 
 <table>
 <thead>
     <tr><th>&#35;</th><th>Name</th><th>Team</th>
 <?php
-    if ($now > $start) {
+    if (count($events) > 0) {
         printf("<th>Total</th>");
         for ($lap = 0; $lap < $maxLaps; $lap++)
             printf("<th>Lap " . ($lap + 1) . "</th>");
         printf("</tr></thead>");
+        $numLapsCreated = 0;
         foreach ($runners as $number => $runner) {
             printf("<tr>");
             printf("<td>{$number}</td><td>{$runner['name']}</td><td><font color={$runner['teamname']}>{$runner['teamname']}</font></td>");
@@ -146,7 +146,7 @@ $now = new DateTime("now", new DateTimeZone("Europe/Copenhagen"));
         foreach ($runners as $number => $runner) {
             printf("<tr>");
             printf("<td>{$number}</td>");
-            printf("<td>{$runner['name']} {$runner['surname']}</td>");
+            printf("<td>{$runner['name']}</td>");
             printf("<td><font color={$runner['teamname']}>{$runner['teamname']}</font></td>");
             printf("<td>{$runner['expected_laps']}</td>");
             printf("<td>{$runner['expected_time']}</td>");

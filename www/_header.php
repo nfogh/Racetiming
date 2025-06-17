@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/motion-ui@1.2.3/dist/motion-ui.min.css" />
                            
 <head>
-     <?= $extraheaders ?>
+     <?php if (isset($extraheaders)) { echo $extraheaders; } ?>
   <title><?= $config['main']['title'] ?></title>
  </head>
  <body>
@@ -36,7 +36,7 @@
     <ul class="menu">
       <li><a href="/admin.php">Admin</a></li>
       <?php
-      if ($_SESSION['loggedin'])
+      if (array_key_exists("loggedin", $_SESSION) && $_SESSION['loggedin'])
         printf('<li><a href="/logout.php">Log out</a></li>');
       ?>
       <li><a href="/info.php">Info</a></li>

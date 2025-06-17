@@ -10,26 +10,34 @@ require '_header.php';
 
 if (!isset($_POST['numberid']))
     exit("Missing numberid parameter");
-$numberid = SQLite3::escapeString(htmlspecialchars($_POST["numberid"]));
+$numberid = $_POST["numberid"];
 
 if (!isset($_POST['timestamp']))
     exit("Missing timestamp parameter");
-$timestamp = SQLite3::escapeString(htmlspecialchars($_POST["timestamp"]));
+$timestamp = $_POST["timestamp"];
 
 if (!isset($_POST['msecs']))
     exit("Missing msecs parameter");
-$msecs = SQLite3::escapeString(htmlspecialchars($_POST["msecs"]));
+$msecs = $_POST["msecs"];
 
 if (!isset($_POST['event']))
     exit("Missing event parameter");
-$event = SQLite3::escapeString(htmlspecialchars($_POST["event"]));
+$event = $_POST["event"];
 
-
-$sql = 'INSERT INTO events (numberid, timestamp, msecs, event) VALUES ("' . $numberid . '", "' . $timestamp . '", "' . $msecs . '", "' . $event . '")';
-     if ($sqlite->query($sql)) {
+$stmt = $sqlite->prepare("
+INSERT INTO
+    events
+    (numberid, timestamp, msecs, event)
+VALUES
+    (:numberid, :timestamp, :msecs, :event)");
+    $stmt->bindValue("numberid", $numberid);
+    $stmt->bindValue("timestamp", $timestamp);
+    $stmt->bindValue("msecs", $msecs);
+    $stmt->bindValue("event", $event);
+     if ($stmt->execute($sql)) {
          printf("<div class='callout large success'>Inserted event</div>");
      } else {
-         printf("<div class='callout large alert'>Error {$sqlite->lastErrorMsg()}. SQL: {$sql}</div>");
+         printf("<div class='callout large alert'>Error {$sqlite->errorInfo()}. SQL: {$sql}</div>");
     }
 ?>
 

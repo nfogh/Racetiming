@@ -22,13 +22,21 @@
                     {
                         $numCols++;
                         $id = $row['id'];
-                        $start = $row['start'];
+                        $start_time = $row['start'];
                         $name = $row['name'];
                         $description = $row['description'];
                         printf("<div class='callout primary large'>");
-                        printf("<p>{$start}</p>");
-                        printf("<h2><a href='/listtimes.php?raceid={$id}'>{$name}</a></h2>");
-                        printf("<p>{$description}</p>");
+                        printf("<p>{$start_time}</p>");
+                        print "<h2><a href='/listtimes.php?raceid={$id}'>" . htmlspecialchars($name) . "</a></h2>";
+                        $lines = explode("\n", htmlspecialchars($description));
+                        for ($i = 0; $i < count($lines); $i++) {
+                            if (str_contains($lines[$i], '_')) {
+                                $output = "<h3>" . str_replace('_', '', $lines[$i]) . "</h3>";
+                            } else {
+                                $output = "<p>" . $lines[$i] . "</p>";
+                            }
+                            echo($output);
+                        }
                         printf("</div>");
                     }
                     if ($numCols == 0) {
@@ -65,8 +73,8 @@
             $name = $row["name"];
             $description = $row["description"];
             $address = $row["address"];
-            $start = new DateTime($row["start"]);
-            $finish = new DateTime($row["finish"]);
+            $start_time = new DateTime($row["start"]);
+            $finish_time = new DateTime($row["finish"]);
             $latitude = $row["latitude"];
             $longitude = $row["longitude"];
             $lap_length = $row["lap_length"];
@@ -77,9 +85,9 @@
         die("Unable to excecute query");
     }
 
-    $title = 'Runner times for ' . $name;
+    $title = 'Runner times for ' . htmlspecialchars($name);
     $masthead_image = 'assets/races/smormosen.jpg';
-    $masthead_text = $name;
+    $masthead_text = htmlspecialchars($name);
 
     require '_header.php';
     $now = new DateTime("now", new DateTimeZone('Europe/Copenhagen'));
@@ -89,12 +97,12 @@
 <div class="grid-x grid-padding-x grid-padding-y">
     <div class="cell small-8">
         <?php
-            if ($now > $start && $now < $finish)
+            if ($now > $start_time && $now < $finish_time)
                 printf('<div class="callout success"><h5>This race is ongoing</h5></div>');
-            else if ($now < $start)
-                printf('<div class="callout warning"><h5>This race will start ' . $start->format("Y-m-d H:i:s") . ' </h5></div>');
+            else if ($now < $start_time)
+                printf('<div class="callout warning"><h5>This race will start ' . $start_time->format("Y-m-d H:i:s") . ' </h5></div>');
             else
-                printf('<div class="callout primary"><h5>This race finished ' . $finish->format("Y-m-d H:i:s") . ' </h5></div>');
+                printf('<div class="callout primary"><h5>This race finished ' . $finish_time->format("Y-m-d H:i:s") . ' </h5></div>');
                 
         ?>
 
@@ -103,11 +111,11 @@
 
 <?php
     if (is_dir("./assets/races/{$raceid}")) {
-        $images = array_filter(scandir("./assets/races/{$raceid}"), function($item) {
+        $images = array_filter(scandir("./assets/races/{$raceid}"), function($item)use ($raceid) {
             return !is_dir("./assets/races/{$raceid}/" . $item) && pathinfo($item, PATHINFO_EXTENSION) == "JPG";
         });
     }
-    if ($images) {
+    if (isset($images)) {
 ?>
 <div class="grid-x">
     <div class="cell small-1 large-3"></div>
@@ -146,45 +154,62 @@
 
     <div class="small-4">
         <div class="panel callout radius">
-            <?= $description ?>
+            <?php
+               $lines = explode("\n", htmlspecialchars($description));
+               for ($i = 0; $i < count($lines); $i++) {
+                   if (str_contains($lines[$i], '_')) {
+                       $output = "<h3>" . str_replace('_', '', $lines[$i]) . "</h3>";
+                   } else {
+                       $output = "<p>" . $lines[$i] . "</p>";
+                   }
+                   echo($output);
+               }
+            ?>
             <div class="grid-x">
                 <div class="cell small-4"><h5>Start</h5></div>
-                <div class="cell small-8"><?= $start->format("Y-m-d H:i:s") ?></div>
+                <div class="cell small-8"><?= $start_time->format("Y-m-d H:i:s") ?></div>
                 <div class="cell small-4"><h5>Finish</h5></div>
-                <div class="cell small-8"><?= $finish->format("Y-m-d H:i:s") ?></div>
+                <div class="cell small-8"><?= $finish_time->format("Y-m-d H:i:s") ?></div>
                 <div class="cell small-4"><h5>Address</h5></div>
-                <div class="cell small-8"><?= $address ?></div>
+                <div class="cell small-8"><?= htmlspecialchars($address) ?></div>
                 <div class="cell small-4"><h5>GPS coordinates</h5></div>
                 <div class="cell small-8"><?= $latitude ?>, <?= $longitude ?></div>
                 <? if (!is_null($lap_length)) { ?>
                 <div class="cell small-4"><h5>Lap length</h5></div>
                 <div class="cell small-8"><?= $lap_length ?> Km</div>
                 <? } ?>
-                <div class="cell"><div id="map" style="width:100%; height:400px"></div></div>
+                <div class="cell"><div id="osm-map" style="width:100%; height:400px"></div></div>
             </div>
         </div>
     </div>
 </div>
 
-<script async type="text/javascript"
-    src="https://maps.googleapis.com/maps/api/js?key=<?= $config['apikeys']['googlemaps'] ?>&callback=initMap">
-</script>
+<script src="https://unpkg.com/leaflet@1.6.0/dist/leaflet.js"></script>
+<link href="https://unpkg.com/leaflet@1.6.0/dist/leaflet.css" rel="stylesheet"/>
 
 <script type="text/javascript">
-function initMap() {
-  const race = { lat: <?= $latitude ?>, lng: <?= $longitude ?> };
-  const map = new google.maps.Map(document.getElementById("map"), {
-    zoom: 15,
-    center: race,
-  });
+// Where you want to render the map.
+var element = document.getElementById('osm-map');
 
-  const marker = new google.maps.Marker({
-    position: race,
-    map: map,
-  });
-}
+// Height has to be set. You can do this in CSS too.
+element.style = 'height:300px;';
 
-window.initMap = initMap;
+// Create Leaflet map on map element.
+var map = L.map(element);
+
+// Add OSM tile layer to the Leaflet map.
+L.tileLayer('http://{s}.tile.osm.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+// Target's GPS coordinates.
+var target = L.latLng('<?= $latitude ?>', '<?= $longitude ?>');
+
+// Set map's center to target with zoom 14.
+map.setView(target, 14);
+
+// Place a marker on the same location.
+L.marker(target).addTo(map);
 </script>
 
 <script type="text/javascript">
@@ -192,7 +217,7 @@ window.initMap = initMap;
     $("#times").html(result);
   }});
 
-<?php if (($now > $start) && ($now < $end)) { ?>
+<?php if (($now > $start_time) && ($now < $finish_time)) { ?>
   const interval = setInterval(function() {
       $.ajax({url: "/generatetimetable.php?raceid=<?= $raceid ?>", success: function(result){
           $("#times").html(result);
