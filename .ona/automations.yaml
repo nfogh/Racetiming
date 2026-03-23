@@ -1,0 +1,7 @@
+services:
+  racetiming-backend:
+    name: Race Timing Backend
+    description: Express API + Vue frontend (port 3000)
+    command: cd /workspaces/Racetiming/www-new/backend && node server.js
+    ready-on:
+      port: 3000

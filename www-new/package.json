@@ -1,0 +1,10 @@
+{
+  "name": "racetiming-www-new",
+  "version": "1.0.0",
+  "scripts": {
+    "dev:backend": "cd backend && node server.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && node server.js"
+  }
+}
