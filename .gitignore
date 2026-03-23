@@ -6,3 +6,6 @@ www/config/myconfig.ini
 \#*
 .vscode
 db/database.db
+www-new/backend/node_modules/
+www-new/frontend/node_modules/
+www-new/frontend/dist/
